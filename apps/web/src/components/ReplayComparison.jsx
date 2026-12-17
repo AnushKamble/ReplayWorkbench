@@ -202,20 +202,28 @@ export function ReplayComparison({ replayId, onBackToCapture, onOpenReplay }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {comparison.body.changedPaths.map((d, i) => (
-                        <tr key={`${d.path}-${i}`}>
-                          <td className="mono">{d.path}</td>
-                          <td>
-                            <span className="badge">{d.kind}</span>
-                          </td>
-                          <td className="mono">
-                            {d.before === undefined ? '—' : JSON.stringify(d.before)}
-                          </td>
-                          <td className="mono">
-                            {d.after === undefined ? '—' : JSON.stringify(d.after)}
-                          </td>
-                        </tr>
-                      ))}
+                      {comparison.body.changedPaths.map((d, i) => {
+                        const kindClass =
+                          d.kind === 'added'
+                            ? 'badge-ok'
+                            : d.kind === 'removed'
+                              ? 'badge-err'
+                              : 'badge-warn';
+                        return (
+                          <tr key={`${d.path}-${i}`}>
+                            <td className="mono">{d.path}</td>
+                            <td>
+                              <span className={`badge ${kindClass}`}>{d.kind}</span>
+                            </td>
+                            <td className="mono">
+                              {d.before === undefined ? '—' : JSON.stringify(d.before)}
+                            </td>
+                            <td className="mono">
+                              {d.after === undefined ? '—' : JSON.stringify(d.after)}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

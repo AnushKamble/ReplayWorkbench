@@ -196,7 +196,15 @@ export function CapturesList({ project, onOpenCapture }) {
                         ? 'badge-warn'
                         : c.responseStatus >= 500
                           ? 'badge-err'
-                          : 'badge-ok';
+                          : c.responseStatus >= 400
+                            ? 'badge-warn'
+                            : 'badge-ok';
+                    const methodBadge =
+                      c.method === 'DELETE'
+                        ? 'badge-err'
+                        : c.method === 'POST' || c.method === 'PUT' || c.method === 'PATCH'
+                          ? 'badge-info'
+                          : '';
                     return (
                       <tr
                         key={c.id}
@@ -212,7 +220,8 @@ export function CapturesList({ project, onOpenCapture }) {
                       >
                         <td className="mono">{new Date(c.createdAt).toLocaleTimeString()}</td>
                         <td className="mono">
-                          <strong>{c.method}</strong> {c.normalizedPathQuery}
+                          <span className={`badge ${methodBadge}`}>{c.method}</span>{' '}
+                          {c.normalizedPathQuery}
                         </td>
                         <td>
                           <span className={`badge ${statusBadge}`}>

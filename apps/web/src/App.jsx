@@ -16,6 +16,28 @@ export function App() {
   const [selectedCaptureId, setSelectedCaptureId] = useState(null);
   const [selectedReplayId, setSelectedReplayId] = useState(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem('rw_theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+      return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('rw_theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  function toggleTheme() {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }
 
   const loadProjects = useCallback(async () => {
     setLoadingProjects(true);
@@ -50,21 +72,41 @@ export function App() {
     <div>
       <header className="mobile-bar">
         <strong>ReplayWorkbench</strong>
-        <button
-          type="button"
-          className="btn"
-          aria-expanded={mobileNavOpen}
-          onClick={() => setMobileNavOpen((o) => !o)}
-        >
-          {mobileNavOpen ? 'Close Menu' : 'Menu'}
-        </button>
+        <div className="row" style={{ gap: 8 }}>
+          <button
+            type="button"
+            className="theme-btn"
+            aria-label="Toggle color theme"
+            onClick={toggleTheme}
+          >
+            {theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            aria-expanded={mobileNavOpen}
+            onClick={() => setMobileNavOpen((o) => !o)}
+          >
+            {mobileNavOpen ? 'Close Menu' : 'Menu'}
+          </button>
+        </div>
       </header>
 
       <div className="layout">
         <aside className={`sidebar ${mobileNavOpen ? 'open' : ''}`} aria-label="Primary navigation">
           <div className="brand">
-            <span className="brand-title">ReplayWorkbench</span>
-            <span className="brand-sub">Local API Capture &amp; Replay</span>
+            <div>
+              <span className="brand-title">ReplayWorkbench</span>
+              <span className="brand-sub">Local API Capture &amp; Replay</span>
+            </div>
+            <button
+              type="button"
+              className="theme-btn"
+              aria-label="Toggle color theme"
+              onClick={toggleTheme}
+            >
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
           </div>
 
           {projects.length > 0 && (
