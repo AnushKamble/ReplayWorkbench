@@ -4,6 +4,14 @@ const API_BASE = process.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001';
 const V1_URL = process.env.FIXTURE_V1_URL || 'http://127.0.0.1:4011';
 const V2_URL = process.env.FIXTURE_V2_URL || 'http://127.0.0.1:4012';
 
+async function clickNav(page, label) {
+  const menuBtn = page.getByRole('button', { name: 'Menu' });
+  if (await menuBtn.isVisible()) {
+    await menuBtn.click();
+  }
+  await page.getByRole('button', { name: label }).click();
+}
+
 test('complete capture -> redact -> replay -> compare journey', async ({ page, request }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Create Project' })).toBeVisible();
@@ -16,14 +24,16 @@ test('complete capture -> redact -> replay -> compare journey', async ({ page, r
   await expect(page.getByText(`Project "${projName}" created.`)).toBeVisible();
 
   // Open Project Settings -> add JSON path redaction rule and v2 environment
-  await page.getByRole('button', { name: 'Project Settings' }).click();
-  await page.getByRole('button', { name: '+ Add Rule' }).click();
+  await clickNav(page, 'Project Settings');
+  const addRuleBtn = page.getByRole('button', { name: '+ Add Rule' });
+  await expect(addRuleBtn).toBeEnabled();
+  await addRuleBtn.click();
   await page.getByLabel('Selector').first().fill('$.secretToken');
   await page.getByRole('button', { name: /Save/ }).click();
   await expect(page.getByText('Project settings and redaction rules saved.')).toBeVisible();
 
   await page.getByLabel('Environment Name').fill('v2-fixed');
-  await page.getByLabel('Base URL').fill(V2_URL);
+  await page.getByLabel('Base URL', { exact: true }).fill(V2_URL);
   await page.getByRole('button', { name: 'Add Environment' }).click();
   await expect(page.getByText('Environment "v2-fixed" added.')).toBeVisible();
 
@@ -43,7 +53,7 @@ test('complete capture -> redact -> replay -> compare journey', async ({ page, r
   expect(capRes.status()).toBe(500);
 
   // Navigate to Captures and open the captured record
-  await page.getByRole('button', { name: 'Captures' }).click();
+  await clickNav(page, 'Captures');
   await expect(page.getByText('/api/orders').first()).toBeVisible();
   await page.getByText('/api/orders').first().click();
 
@@ -51,7 +61,7 @@ test('complete capture -> redact -> replay -> compare journey', async ({ page, r
   const content = await page.content();
   expect(content).not.toContain('E2E_AUTH_SENTINEL');
   expect(content).not.toContain('E2E_JSON_SENTINEL');
-  await expect(page.getByText('[REDACTED]')).toBeVisible();
+  await expect(page.getByText('[REDACTED]').first()).toBeVisible();
 
   // Select v2-fixed environment and launch replay
   const envSelect = page.getByLabel('Replay Target Environment');

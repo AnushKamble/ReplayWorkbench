@@ -160,10 +160,12 @@ function sendBoundedUpstreamRequest({
 }
 
 export async function registerCaptureProxyRoutes(app, { config, pool, logger }) {
-  // Accept raw Buffer for any content-type on /capture/* up to MAX_BODY_BYTES
-  app.addContentTypeParser('*', { parseAs: 'buffer' }, (_req, body, done) => {
-    done(null, body);
-  });
+  await app.register(async function captureProxyScope(scoped) {
+    scoped.removeAllContentTypeParsers();
+    // Accept raw Buffer for all content-types on /capture/* up to MAX_BODY_BYTES
+    scoped.addContentTypeParser('*', { parseAs: 'buffer' }, (_req, body, done) => {
+      done(null, body);
+    });
 
   async function handleProxy(request, reply) {
     const parsedId = uuidSchema.safeParse(request.params.projectId);
@@ -345,6 +347,7 @@ export async function registerCaptureProxyRoutes(app, { config, pool, logger }) 
     return reply.status(upstream.status).send(upstream.bodyBuffer);
   }
 
-  app.all('/capture/:projectId', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, handleProxy);
-  app.all('/capture/:projectId/*', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, handleProxy);
+  scoped.all('/capture/:projectId', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, handleProxy);
+  scoped.all('/capture/:projectId/*', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, handleProxy);
+  });
 }

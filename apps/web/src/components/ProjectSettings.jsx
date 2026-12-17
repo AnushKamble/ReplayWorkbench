@@ -167,7 +167,7 @@ export function ProjectSettings({ project, onProjectUpdated }) {
           <h2 className="card-title" style={{ margin: 0 }}>
             Custom Redaction Rules
           </h2>
-          <button type="button" className="btn" onClick={addRuleRow}>
+          <button type="button" className="btn" disabled={loading} onClick={addRuleRow}>
             + Add Rule
           </button>
         </div>

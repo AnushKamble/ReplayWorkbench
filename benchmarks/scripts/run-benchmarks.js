@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { startFixtureServer } from '@replayworkbench/test-fixtures';
+import { startFixtureServer } from '../../packages/test-fixtures/src/server.js';
 import { loadConfig } from '../../apps/api/src/config/env.js';
 import { createPool } from '../../apps/api/src/db/pool.js';
 import { runMigrations } from '../../apps/api/src/db/migrate.js';
