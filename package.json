@@ -5,6 +5,7 @@
   "description": "ReplayWorkbench — Local-first API failure capture, redaction, replay and comparison tool.",
   "type": "module",
   "scripts": {
+    "dev": "node scripts/dev.js",
     "dev:api": "pnpm --filter @replayworkbench/api dev",
     "dev:worker": "pnpm --filter @replayworkbench/worker dev",
     "dev:web": "pnpm --filter @replayworkbench/web dev",
