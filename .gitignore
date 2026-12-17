@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Build & test outputs
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+*.log
+
+# Documentation (kept local per user preference)
+*.md
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

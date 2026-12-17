@@ -1,0 +1,33 @@
+{
+  "name": "replayworkbench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ReplayWorkbench — Local-first API failure capture, redaction, replay and comparison tool.",
+  "type": "module",
+  "scripts": {
+    "dev:api": "pnpm --filter @replayworkbench/api dev",
+    "dev:worker": "pnpm --filter @replayworkbench/worker dev",
+    "dev:web": "pnpm --filter @replayworkbench/web dev",
+    "dev:fixtures": "pnpm --filter @replayworkbench/test-fixtures dev",
+    "lint": "eslint .",
+    "format:check": "prettier --check \"**/*.{js,jsx,json,yml,yaml}\"",
+    "typecheck": "node scripts/syntax-check.js",
+    "migrate": "node apps/api/src/db/migrate.js",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "build": "pnpm --filter @replayworkbench/web build"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "vitest": "^5.1.2"
+  }
+}
