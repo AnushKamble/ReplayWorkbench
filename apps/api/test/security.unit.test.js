@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadConfig } from '../src/config/env.js';
 import { isForbiddenIp, validateDestinationUrl } from '../src/security/destinationPolicy.js';
 import { buildProxyForwardHeaders, buildReplayHeaders, sanitizeHeaders } from '../src/security/headers.js';
 import { redactPayload } from '../src/security/redaction.js';
@@ -132,8 +133,44 @@ describe('headers & redaction', () => {
     const fwd = buildProxyForwardHeaders({
       host: 'localhost:3001',
       connection: 'keep-alive',
+      'x-capture-token': 'owner-secret-token',
       authorization: 'Bearer upstream-token',
     });
     expect(fwd).toEqual({ authorization: 'Bearer upstream-token' });
+  });
+});
+
+describe('non-loopback and auth config guards', () => {
+  it('refuses non-loopback bind without auth token or with ALLOW_LOCAL_TARGETS=true', () => {
+    expect(() => loadConfig({ API_HOST: '0.0.0.0' })).toThrow();
+    expect(() =>
+      loadConfig({ API_HOST: '0.0.0.0', ALLOW_NON_LOOPBACK_BIND: 'true' })
+    ).toThrow();
+    expect(() =>
+      loadConfig({
+        API_HOST: '0.0.0.0',
+        ALLOW_NON_LOOPBACK_BIND: 'true',
+        OWNER_API_TOKEN: 'short',
+      })
+    ).toThrow();
+    expect(() =>
+      loadConfig({
+        API_HOST: '0.0.0.0',
+        ALLOW_NON_LOOPBACK_BIND: 'true',
+        OWNER_API_TOKEN: 'a'.repeat(32),
+        ALLOW_LOCAL_TARGETS: 'true',
+      })
+    ).toThrow();
+
+    const safeProd = loadConfig({
+      API_HOST: '0.0.0.0',
+      ALLOW_NON_LOOPBACK_BIND: 'true',
+      OWNER_API_TOKEN: 'a'.repeat(32),
+      ALLOW_LOCAL_TARGETS: 'false',
+      CORS_ORIGIN: 'https://replayworkbench.example.com',
+    });
+    expect(safeProd.API_HOST).toBe('0.0.0.0');
+    expect(safeProd.ALLOW_LOCAL_TARGETS).toBe(false);
+    expect(safeProd.CORS_ORIGIN).toEqual(['https://replayworkbench.example.com']);
   });
 });

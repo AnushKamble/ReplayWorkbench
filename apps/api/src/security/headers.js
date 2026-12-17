@@ -20,7 +20,7 @@ export function sanitizeHeaders(rawHeaders = {}, extraHeaderRules = []) {
     const key = rawKey.toLowerCase().trim();
     if (!key) continue;
     if (HOP_BY_HOP_SET.has(key)) continue;
-    if (key === 'host' || key === 'content-length') continue;
+    if (key === 'host' || key === 'content-length' || key === 'x-capture-token') continue;
 
     if (PROTECTED_SET.has(key)) {
       continue;
@@ -50,7 +50,7 @@ export function buildProxyForwardHeaders(rawHeaders = {}) {
     const key = rawKey.toLowerCase().trim();
     if (!key) continue;
     if (HOP_BY_HOP_SET.has(key)) continue;
-    if (key === 'host' || key === 'content-length' || key === 'connection') continue;
+    if (key === 'host' || key === 'content-length' || key === 'connection' || key === 'x-capture-token') continue;
     if (rawVal !== undefined && rawVal !== null) {
       forwarded[key] = Array.isArray(rawVal) ? rawVal.map(String).join(', ') : String(rawVal);
     }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from './api/client.js';
+import { api, getStoredToken, setOnUnauthorized, setStoredToken } from './api/client.js';
 import { ProjectSetup } from './components/ProjectSetup.jsx';
 import { ProjectSettings } from './components/ProjectSettings.jsx';
 import { CapturesList } from './components/CapturesList.jsx';
@@ -7,6 +7,12 @@ import { CaptureDetail } from './components/CaptureDetail.jsx';
 import { ReplayComparison } from './components/ReplayComparison.jsx';
 
 export function App() {
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [authed, setAuthed] = useState(false);
+  const [tokenInput, setTokenInput] = useState('');
+  const [authError, setAuthError] = useState('');
+
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
   const [loadingProjects, setLoadingProjects] = useState(true);
@@ -60,12 +66,116 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    loadProjects();
-  }, [loadProjects]);
+    setOnUnauthorized(() => {
+      setAuthed(false);
+      setAuthError('Session expired or invalid owner token.');
+    });
+    api
+      .getAuthMode()
+      .then((res) => {
+        const required = Boolean(res?.authRequired);
+        setAuthRequired(required);
+        if (!required || getStoredToken()) {
+          setAuthed(true);
+        }
+      })
+      .catch(() => {
+        setAuthed(true);
+      })
+      .finally(() => {
+        setAuthChecking(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (authed) {
+      loadProjects();
+    }
+  }, [authed, loadProjects]);
+
+  async function handleSignIn(e) {
+    e.preventDefault();
+    setAuthError('');
+    const candidate = tokenInput.trim();
+    if (!candidate) {
+      setAuthError('Owner API token is required.');
+      return;
+    }
+    setStoredToken(candidate);
+    try {
+      await api.listProjects();
+      setTokenInput('');
+      setAuthed(true);
+    } catch (err) {
+      setStoredToken('');
+      setAuthError(err.message || 'Invalid token.');
+    }
+  }
+
+  function handleSignOut() {
+    setStoredToken('');
+    setAuthed(false);
+  }
 
   function navigate(nextView) {
     setView(nextView);
     setMobileNavOpen(false);
+  }
+
+  if (authChecking) {
+    return (
+      <main className="main" style={{ maxWidth: 480, margin: '64px auto' }}>
+        <div className="card" aria-busy="true">
+          <div className="skeleton" />
+        </div>
+      </main>
+    );
+  }
+
+  if (authRequired && !authed) {
+    return (
+      <main className="main" style={{ maxWidth: 460, margin: '64px auto' }}>
+        <div className="card">
+          <div className="brand" style={{ marginBottom: 14 }}>
+            <div>
+              <h1 className="brand-title" style={{ margin: 0 }}>
+                ReplayWorkbench — Sign In
+              </h1>
+              <span className="brand-sub">Enter your OWNER_API_TOKEN to access captures</span>
+            </div>
+            <button
+              type="button"
+              className="theme-btn"
+              aria-label="Toggle color theme"
+              onClick={toggleTheme}
+            >
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
+          </div>
+          {authError && (
+            <div className="alert alert-error" role="alert">
+              {authError}
+            </div>
+          )}
+          <form onSubmit={handleSignIn}>
+            <div className="field" style={{ marginBottom: 12 }}>
+              <label htmlFor="owner-token">Owner API Token</label>
+              <input
+                id="owner-token"
+                type="password"
+                autoComplete="current-password"
+                value={tokenInput}
+                onChange={(e) => setTokenInput(e.target.value)}
+                placeholder="Paste OWNER_API_TOKEN"
+              />
+            </div>
+            <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
+              Sign In
+            </button>
+          </form>
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -171,7 +281,16 @@ export function App() {
           </nav>
 
           <div className="muted" style={{ marginTop: 'auto' }}>
-            Local-only single-user mode (127.0.0.1).
+            {authRequired ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <span>Authenticated owner mode</span>
+                <button type="button" className="btn" onClick={handleSignOut}>
+                  Sign Out
+                </button>
+              </div>
+            ) : (
+              'Local-only single-user mode (127.0.0.1).'
+            )}
           </div>
         </aside>
 

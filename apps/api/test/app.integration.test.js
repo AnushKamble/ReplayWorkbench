@@ -319,4 +319,49 @@ describe('ReplayWorkbench PostgreSQL Integration & Security Suite', () => {
     const jobsLeft = await pool.query('SELECT count(*)::int AS cnt FROM replay_jobs');
     expect(jobsLeft.rows[0].cnt).toBe(0);
   });
+
+  it('enforces OWNER_API_TOKEN on /api/v1/* and /capture/* when configured', async () => {
+    const token = 'test-owner-token-at-least-32-chars-long!';
+    const authConfig = loadConfig({
+      NODE_ENV: 'test',
+      API_HOST: '127.0.0.1',
+      API_PORT: '0',
+      DATABASE_URL,
+      OWNER_API_TOKEN: token,
+      ALLOW_LOCAL_TARGETS: 'true',
+    });
+    const silent = { info: () => {}, warn: () => {}, error: () => {} };
+    const authApp = await buildApp({ config: authConfig, pool, logger: silent });
+    await authApp.listen({ host: '127.0.0.1', port: 0 });
+    const authUrl = `http://127.0.0.1:${authApp.server.address().port}`;
+
+    try {
+      const modeRes = await fetch(`${authUrl}/auth/mode`);
+      expect(await modeRes.json()).toEqual({ authRequired: true });
+
+      const unauthProjects = await fetch(`${authUrl}/api/v1/projects`);
+      expect(unauthProjects.status).toBe(401);
+
+      const authCreate = await fetch(`${authUrl}/api/v1/projects`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ name: 'AuthProj', upstreamBaseUrl: fixtureV1.baseUrl }),
+      });
+      expect(authCreate.status).toBe(201);
+      const { project } = await authCreate.json();
+
+      const unauthCapture = await fetch(`${authUrl}/capture/${project.id}/echo`);
+      expect(unauthCapture.status).toBe(401);
+
+      const authCapture = await fetch(`${authUrl}/capture/${project.id}/echo`, {
+        headers: { 'x-capture-token': token },
+      });
+      expect(authCapture.status).toBe(200);
+    } finally {
+      await authApp.close();
+    }
+  });
 });

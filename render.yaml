@@ -1,0 +1,56 @@
+databases:
+  - name: replayworkbench-db
+    plan: free
+    databaseName: replayworkbench
+    user: replayworkbench
+
+services:
+  - type: web
+    name: replayworkbench-api
+    runtime: docker
+    dockerfilePath: ./infra/Dockerfile.node
+    dockerCommand: sh -c "pnpm migrate && pnpm --filter @replayworkbench/api start"
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_HOST
+        value: 0.0.0.0
+      - key: API_PORT
+        value: "10000"
+      - key: ALLOW_NON_LOOPBACK_BIND
+        value: "true"
+      - key: ALLOW_LOCAL_TARGETS
+        value: "false"
+      - key: OWNER_API_TOKEN
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: replayworkbench-db
+          property: connectionString
+      - key: CORS_ORIGIN
+        sync: false
+
+  - type: worker
+    name: replayworkbench-worker
+    runtime: docker
+    dockerfilePath: ./infra/Dockerfile.node
+    dockerCommand: pnpm --filter @replayworkbench/worker start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOW_LOCAL_TARGETS
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: replayworkbench-db
+          property: connectionString
+
+  - type: web
+    name: replayworkbench-web
+    runtime: static
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
+    staticPublishPath: ./apps/web/dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false

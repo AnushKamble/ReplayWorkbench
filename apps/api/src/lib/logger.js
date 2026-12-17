@@ -11,6 +11,8 @@ const SENSITIVE_LOG_KEYS = new Set([
   'token',
   'apikey',
   'api_key',
+  'x-capture-token',
+  'owner_api_token',
 ]);
 
 /**

@@ -10,6 +10,21 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  OWNER_API_TOKEN: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined)),
+  CORS_ORIGIN: z
+    .string()
+    .optional()
+    .transform((v) =>
+      v
+        ? v
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : []
+    ),
   DATABASE_URL: z
     .string()
     .min(1)
@@ -34,10 +49,26 @@ export function loadConfig(rawEnv = process.env) {
   }
   const config = parsed.data;
 
-  if (!LOOPBACK_HOSTS.has(config.API_HOST) && !config.ALLOW_NON_LOOPBACK_BIND) {
-    throw new Error(
-      `Refusing to bind API to non-loopback host "${config.API_HOST}" without authentication. Keep API_HOST=127.0.0.1.`
-    );
+  if (config.OWNER_API_TOKEN && config.OWNER_API_TOKEN.length < 32) {
+    throw new Error('OWNER_API_TOKEN must be at least 32 characters long');
+  }
+
+  if (!LOOPBACK_HOSTS.has(config.API_HOST)) {
+    if (!config.ALLOW_NON_LOOPBACK_BIND) {
+      throw new Error(
+        `Refusing to bind API to non-loopback host "${config.API_HOST}" without ALLOW_NON_LOOPBACK_BIND=true.`
+      );
+    }
+    if (!config.OWNER_API_TOKEN) {
+      throw new Error(
+        'Refusing to bind API to non-loopback host without OWNER_API_TOKEN (min 32 chars).'
+      );
+    }
+    if (config.ALLOW_LOCAL_TARGETS) {
+      throw new Error(
+        'Refusing to bind API to non-loopback host with ALLOW_LOCAL_TARGETS=true (SSRF risk).'
+      );
+    }
   }
 
   if (config.MAX_BODY_BYTES > config.HARD_MAX_BODY_BYTES) {

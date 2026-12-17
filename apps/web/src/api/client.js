@@ -1,7 +1,37 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001').replace(/\/+$/, '');
+const TOKEN_KEY = 'rw_owner_token';
+
+export function getStoredToken() {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredToken(token) {
+  try {
+    if (token) {
+      sessionStorage.setItem(TOKEN_KEY, token);
+    } else {
+      sessionStorage.removeItem(TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+let onUnauthorizedHandler = null;
+export function setOnUnauthorized(fn) {
+  onUnauthorizedHandler = fn;
+}
 
 async function requestJson(path, options = {}) {
   const headers = { ...options.headers };
+  const token = getStoredToken();
+  if (token && !headers.authorization) {
+    headers.authorization = `Bearer ${token}`;
+  }
   if (options.body !== undefined && !headers['content-type']) {
     headers['content-type'] = 'application/json';
   }
@@ -22,6 +52,11 @@ async function requestJson(path, options = {}) {
     // non-json response
   }
 
+  if (res.status === 401) {
+    setStoredToken('');
+    if (onUnauthorizedHandler) onUnauthorizedHandler();
+  }
+
   if (!res.ok) {
     const err = new Error(data?.error?.message || `Request failed with status ${res.status}`);
     err.status = res.status;
@@ -35,6 +70,7 @@ async function requestJson(path, options = {}) {
 
 export const api = {
   baseUrl: API_BASE,
+  getAuthMode: () => requestJson('/auth/mode'),
   listProjects: () => requestJson('/api/v1/projects'),
   createProject: (payload) =>
     requestJson('/api/v1/projects', { method: 'POST', body: JSON.stringify(payload) }),

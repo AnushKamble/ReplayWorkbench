@@ -20,6 +20,19 @@ export class AppError extends Error {
   }
 }
 
+function timingSafeTokenMatch(provided, expected) {
+  if (typeof provided !== 'string' || typeof expected !== 'string') return false;
+  const a = crypto.createHash('sha256').update(provided).digest();
+  const b = crypto.createHash('sha256').update(expected).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function extractBearerToken(authHeader) {
+  if (typeof authHeader !== 'string') return null;
+  const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
+  return match ? match[1].trim() : null;
+}
+
 export async function buildApp({ config, pool, logger = createLogger('api') }) {
   const app = Fastify({
     logger: false,
@@ -43,6 +56,9 @@ export async function buildApp({ config, pool, logger = createLogger('api') }) {
   await app.register(cors, {
     origin: (origin, cb) => {
       if (!origin) return cb(null, true);
+      if (Array.isArray(config.CORS_ORIGIN) && config.CORS_ORIGIN.includes(origin)) {
+        return cb(null, true);
+      }
       try {
         const parsed = new URL(origin);
         if (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost') {
@@ -62,6 +78,24 @@ export async function buildApp({ config, pool, logger = createLogger('api') }) {
 
   app.addHook('onRequest', async (request) => {
     request.startTimeMs = Date.now();
+
+    if (config.OWNER_API_TOKEN) {
+      const urlPath = (request.raw.url || '/').split('?')[0];
+      if (urlPath.startsWith('/api/v1/')) {
+        const token = extractBearerToken(request.headers.authorization);
+        if (!timingSafeTokenMatch(token, config.OWNER_API_TOKEN)) {
+          throw new AppError(401, 'UNAUTHORIZED', 'Valid owner bearer token is required');
+        }
+      } else if (urlPath.startsWith('/capture/')) {
+        const captureToken =
+          typeof request.headers['x-capture-token'] === 'string'
+            ? request.headers['x-capture-token'].trim()
+            : extractBearerToken(request.headers.authorization);
+        if (!timingSafeTokenMatch(captureToken, config.OWNER_API_TOKEN)) {
+          throw new AppError(401, 'UNAUTHORIZED', 'Valid X-Capture-Token is required');
+        }
+      }
+    }
   });
 
   app.addHook('onResponse', async (request, reply) => {
@@ -112,6 +146,10 @@ export async function buildApp({ config, pool, logger = createLogger('api') }) {
 
   app.get('/health', async () => {
     return { status: 'ok', service: 'replayworkbench-api' };
+  });
+
+  app.get('/auth/mode', async () => {
+    return { authRequired: Boolean(config.OWNER_API_TOKEN) };
   });
 
   app.get('/ready', async (_request, reply) => {
