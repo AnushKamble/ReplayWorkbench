@@ -1,7 +1,16 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { loadConfig } from './config/env.js';
 import { createPool } from './db/pool.js';
 import { createLogger } from './lib/logger.js';
 import { buildApp } from './app.js';
+
+const rootEnv = path.resolve(process.cwd(), '../../.env');
+if (fs.existsSync(rootEnv)) {
+  process.loadEnvFile(rootEnv);
+} else if (fs.existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
 
 const logger = createLogger('api');
 const config = loadConfig();

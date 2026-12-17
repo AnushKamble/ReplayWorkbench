@@ -1,7 +1,16 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { createPool } from '../../api/src/db/pool.js';
 import { createLogger } from '../../api/src/lib/logger.js';
 import { loadWorkerConfig } from './config/env.js';
 import { startWorker } from './jobs/workerLoop.js';
+
+const rootEnv = path.resolve(process.cwd(), '../../.env');
+if (fs.existsSync(rootEnv)) {
+  process.loadEnvFile(rootEnv);
+} else if (fs.existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
 
 const logger = createLogger('worker');
 const config = loadWorkerConfig();
