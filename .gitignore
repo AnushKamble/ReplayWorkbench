@@ -15,8 +15,9 @@ playwright-report/
 test-results/
 *.log
 
-# Documentation (kept local per user preference)
+# Documentation (keep internal planning docs local; track GitHub README.md)
 *.md
+!README.md
 
 # OS & editor
 .DS_Store
